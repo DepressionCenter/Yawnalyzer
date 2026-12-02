@@ -44,15 +44,20 @@ For technical questions, please contact the project maintainers at: efdc-mobilet
 
 
 ## Credits
-#### Contributors:
-+ [Tiffany Braley, MD, MS](https://www.medicine.umich.edu/dept/mni/tiffany-braley-md), Holtom-Garrett Family Professor of Neurology, Brailey Lab, University of Michigan Medical School.
+### Authors:
++ [Tiffany Braley, MD, MS](https://www.medicine.umich.edu/dept/mni/tiffany-braley-md), Holtom-Garrett Family Professor of Neurology, Brailey Lab, University of Michigan Medical School
 + Brandon Labbree [(@blabbree)](https://github.com/blabbree), Research Lab Manager, University of Michigan HomeLab
 + Gabriel Mongefranco [(@gabrielmongefranco)](https://github.com/gabrielmongefranco), Mobile Data Architect, Mobile Technologies Core, Eisenberg Family Depression Center
 + Eisenberg Family Depression Center [(@DepressionCenter)](https://github.com/DepressionCenter/)
 
+### Contributors:
++ [Aman Taxali (@ataxali)](https://github.com/ataxali), Statistician, Michigan Medicine Psychiatry Department
++ [汐 (@Zhuyuyangyy)](https://github.com/@Zhuyuyangyy)
 
 
-#### This work is based in part on the following projects, libraries and/or studies:
+
+
+### This work is based in part on the following projects, libraries and/or studies:
 + Apple HealthKit
 + [Arcascope](https://arcascope.com/) custom research data collection application
 + For a listing of libraries used, please see the source code headers
