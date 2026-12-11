@@ -174,6 +174,7 @@ for participant in os.listdir(PathKeeper.inital_path):
                 s["filename"] = individual_file
                 s["ID"] = participant
                 s["file_type"] = file_type
+                s["submission_date"] = submission_date
                 df_sleep_watch_or_phone_list.append(s)
                 del s
                 found_any = True
@@ -360,6 +361,11 @@ failed_participants = failed_participants - non_data_folder
 
 print(f"*****\n Participants added to registry {len(processed_participants)}.\n*****\n Participants failed to Add: {len(failed_participants)}")
 print("*****\n Now joining the files")
+df_accel = pd.DataFrame()
+df_sleep = pd.DataFrame()
+df_sleep_mulitpleSources = pd.DataFrame()
+df_accel_mulitpleSources = pd.DataFrame()
+
 if df_sleep_watch_or_phone_list:
     watch_or_phone_sleep_df = pd.concat(df_sleep_watch_or_phone_list, ignore_index=True)
     watch_or_phone_sleep_df = watch_or_phone_sleep_df.sort_values(
@@ -415,13 +421,19 @@ if df_sleep_list:
     df_sleep["EndISO"] = to_standardized_timezone(df_sleep["EndISO"], "America/Detroit")
 
 if not df_accel_mulitpleSources.empty:
-    df_accel = pd.concat([df_accel, df_accel_mulitpleSources], ignore_index=True)
+    if df_accel.empty:
+        df_accel = df_accel_mulitpleSources
+    else:
+        df_accel = pd.concat([df_accel, df_accel_mulitpleSources], ignore_index=True)
     df_accel = df_accel.drop_duplicates(subset=["Time"], keep="first")
     df_accel["Time"] = to_standardized_timezone(df_accel["Time"], "America/Detroit")
     df_accel["TimestampISO"] = to_standardized_timezone(df_accel["TimestampISO"], "America/Detroit")
 
 if not df_sleep_mulitpleSources.empty:
-    df_sleep = pd.concat([df_sleep, df_sleep_mulitpleSources], ignore_index=True)
+    if df_sleep.empty:
+        df_sleep = df_sleep_mulitpleSources
+    else:
+        df_sleep = pd.concat([df_sleep, df_sleep_mulitpleSources], ignore_index=True)
     df_sleep["StartISO"] = to_standardized_timezone(df_sleep["StartISO"], "America/Detroit")
     df_sleep["EndISO"] = to_standardized_timezone(df_sleep["EndISO"], "America/Detroit")
 
@@ -465,7 +477,6 @@ if df_cognitive_survey_list:
     df_cognitive_survey["Timestamp"] = to_standardized_timezone(df_cognitive_survey["Timestamp"], "America/Detroit")
 
 
-df_sleep = df_sleep if "df_sleep" in locals() else pd.DataFrame()
 df_hr = df_hr if "df_hr" in locals() else pd.DataFrame()
 df_survey = df_survey if "df_survey" in locals() else pd.DataFrame()
 df_cognitive_survey = (
