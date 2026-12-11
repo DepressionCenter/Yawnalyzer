@@ -459,22 +459,19 @@ sleep_df["hour"] = sleep_df["EndISO"].dt.hour
 
 sleep_df["Before_or_After_noon"] = np.where(sleep_df["EndISO"].dt.hour < 12,"Morning","Afternoon")
 
-sleep_df["Night_of_Sleep"] = np.where(
-    sleep_df["Before_or_After_noon"] == "Morning",
-    (sleep_df["EndISO"] - pd.Timedelta(days=1)).dt.date,
-    sleep_df["EndISO"].dt.date,
-)
+# Assign a calendar night in Detroit. A local date is not a UTC instant,
+# and the previous calendar day can be 23 or 25 hours away.
+wake_date = sleep_df["EndISO"].dt.tz_localize(None).dt.normalize()
+sleep_df["Night_of_Sleep"] = wake_date.where(
+    sleep_df["Before_or_After_noon"] != "Morning",
+    wake_date - pd.Timedelta(days=1),
+).dt.date
 
 sleep_df["KeepOrDrop"] = np.where(
     sleep_df["Duration_in_Minutes"] <= (24*60), 1,0#24 hours of 60 minutes
 )
 
 #sleep_df = sleep_df.dropna(subset=["Duration_in_Minutes"])
-
-sleep_df["Night_of_Sleep"] = pd.to_datetime(
-    sleep_df["Night_of_Sleep"], utc=True,
-    errors="coerce").dt.tz_convert("America/Detroit").dt.date
-
 
 sleep_df["EndISO"] = (
     sleep_df["EndISO"]
