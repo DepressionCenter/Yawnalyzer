@@ -393,7 +393,7 @@ if df_sleep_watch_or_phone_list:
 
 if df_accel_watch_or_phone_list:
     df_accel_mulitpleSources =  pd.concat(df_accel_watch_or_phone_list, ignore_index=True)
-    df_accel_mulitpleSources = df_accel_mulitpleSources.drop_duplicates(subset=["Time"], keep="first")
+    df_accel_mulitpleSources = df_accel_mulitpleSources.drop_duplicates(subset=["ID", "Time"], keep="first")
     df_accel_mulitpleSources["Time"] = to_standardized_timezone(df_accel_mulitpleSources["Time"], "America/Detroit")
     df_accel_mulitpleSources["TimestampISO"] = to_standardized_timezone(df_accel_mulitpleSources["TimestampISO"], "America/Detroit")
     df_accel_mulitpleSources["TimestampUnix"] = (df_accel_mulitpleSources['TimestampISO'] - pd.Timestamp("1970-01-01", tz="utc")) / (pd.Timedelta('1s'))
@@ -402,7 +402,7 @@ if df_accel_watch_or_phone_list:
 
 if df_accel_list:
     df_accel = pd.concat(df_accel_list, ignore_index=True)
-    df_accel = df_accel.drop_duplicates(subset=["Time"], keep="first")
+    df_accel = df_accel.drop_duplicates(subset=["ID", "Time"], keep="first")
     df_accel["Time"] = to_standardized_timezone(df_accel["Time"], "America/Detroit")
     df_accel["TimestampISO"] = to_standardized_timezone(df_accel["TimestampISO"], "America/Detroit")
     df_accel["TimestampUnix"] = (df_accel['TimestampISO'] - pd.Timestamp("1970-01-01", tz="utc")) / (pd.Timedelta('1s'))
@@ -410,13 +410,13 @@ if df_accel_list:
 
 if df_sleep_list:
     df_sleep = pd.concat(df_sleep_list, ignore_index=True)
-    df_sleep = df_sleep.drop_duplicates(subset=["Start"], keep="first")
+    df_sleep = df_sleep.drop_duplicates(subset=["ID", "Start"], keep="first")
     df_sleep["StartISO"] = to_standardized_timezone(df_sleep["StartISO"], "America/Detroit")
     df_sleep["EndISO"] = to_standardized_timezone(df_sleep["EndISO"], "America/Detroit")
 
 if not df_accel_mulitpleSources.empty:
     df_accel = pd.concat([df_accel, df_accel_mulitpleSources], ignore_index=True)
-    df_accel = df_accel.drop_duplicates(subset=["Time"], keep="first")
+    df_accel = df_accel.drop_duplicates(subset=["ID", "Time"], keep="first")
     df_accel["Time"] = to_standardized_timezone(df_accel["Time"], "America/Detroit")
     df_accel["TimestampISO"] = to_standardized_timezone(df_accel["TimestampISO"], "America/Detroit")
 
@@ -427,23 +427,23 @@ if not df_sleep_mulitpleSources.empty:
 
 if df_hr_list:
     df_hr = pd.concat(df_hr_list, ignore_index=True)
-    df_hr = df_hr.drop_duplicates(subset=["Timestamp"], keep="first")
+    df_hr = df_hr.drop_duplicates(subset=["ID", "Timestamp"], keep="first")
     df_hr["TimestampISO"] = to_standardized_timezone(df_hr["TimestampISO"], "America/Detroit")
 
 if df_gait_list:
     df_gait = pd.concat(df_gait_list, ignore_index=True)
-    df_gait = df_gait.drop_duplicates(subset=["Timestamp"], keep="first")
+    df_gait = df_gait.drop_duplicates(subset=["ID", "Timestamp"], keep="first")
     df_gait["TimestampISO"] = to_standardized_timezone(df_gait["TimestampISO"], "America/Detroit")
 
 
 if df_asymmetry_list:
     df_asymmetry = pd.concat(df_asymmetry_list, ignore_index=True)
-    df_asymmetry = df_asymmetry.drop_duplicates(subset=["Timestamp"], keep="first")
+    df_asymmetry = df_asymmetry.drop_duplicates(subset=["ID", "Timestamp"], keep="first")
     df_asymmetry["TimestampISO"] = to_standardized_timezone(df_asymmetry["TimestampISO"], "America/Detroit")
 
 if df_support_list:
     df_support = pd.concat(df_support_list, ignore_index=True)
-    df_support = df_support.drop_duplicates(subset=["Timestamp"], keep="first")
+    df_support = df_support.drop_duplicates(subset=["ID", "Timestamp"], keep="first")
     df_support["TimestampISO"] = to_standardized_timezone(df_support["TimestampISO"], "America/Detroit")
 
 
@@ -453,14 +453,14 @@ if df_survey_list:
             survey["Question4"] = pd.NA
     df_survey = pd.concat(df_survey_list, ignore_index=True)
     #df_survey=df_survey.drop(['umid,DATE_KEY,ANSWERS,,,,', "DATE_KEY,ANSWERS"], axis=1)
-    df_survey = df_survey.drop_duplicates(subset=["Survey","Timestamp"], keep="first")
+    df_survey = df_survey.drop_duplicates(subset=["ID", "Survey", "Timestamp"], keep="first")
     df_survey["Timestamp"] = to_standardized_timezone(df_survey["Timestamp"], "America/Detroit")
 
 #del survey
 
 if df_cognitive_survey_list:
     df_cognitive_survey = pd.concat(df_cognitive_survey_list, ignore_index=True)
-    df_cognitive_survey = df_cognitive_survey.drop_duplicates(subset=["Timestamp"], keep="first")
+    df_cognitive_survey = df_cognitive_survey.drop_duplicates(subset=["ID", "Timestamp"], keep="first")
     #df_cognitive_survey=df_cognitive_survey.drop(['umid,DATE_KEY,ANSWERS,,,,', "DATE_KEY,ANSWERS"], axis=1)
     df_cognitive_survey["Timestamp"] = to_standardized_timezone(df_cognitive_survey["Timestamp"], "America/Detroit")
 
