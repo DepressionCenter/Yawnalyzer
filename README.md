@@ -52,15 +52,17 @@ For technical questions, please contact the project maintainers at: efdc-mobilet
 
 ### Contributors:
 + [Aman Taxali (@ataxali)](https://github.com/ataxali), Statistician, Michigan Medicine Psychiatry Department
-+ [汐 (@Zhuyuyangyy)](https://github.com/@Zhuyuyangyy)
++ [汐 (@Zhuyuyangyy)](https://github.com/Zhuyuyangyy)
++ [Mike Yerke (@mikeyerke)](https://github.com/mikeyerke)
 
 
 
 
 ### This work is based in part on the following projects, libraries and/or studies:
-+ Apple HealthKit
-+ [Arcascope](https://arcascope.com/) custom research data collection application
-+ For a listing of libraries used, please see the source code headers
++ Apple HealthKit.
++ [Arcascope](https://arcascope.com/) custom research data collection application.
++ [HypnosPy](https://github.com/HypnosPy/HypnosPy). A device-agnostic, open-source Python software for wearable circadian rhythm and sleep analysis and visualization. Used for sleep classification.
++ For a listing of libraries used, please see the source code headers.
 
 
 ## License
