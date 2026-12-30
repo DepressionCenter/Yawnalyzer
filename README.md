@@ -17,8 +17,26 @@ The workflow provides scripts for batch cleaning, Quarto quality-control and vis
 + Install Quarto CLI
 + Use the `PathKeeper_template.py` file to create a personalized `PathKeeper.py` file.
 
+### Resuming Step 1 or recovering incomplete outputs
 
+Keep all original exports in `inital_path` when adding participants. Each run of
+`Yawnalyzer_Step1_Intial_Cleaning.py` rebuilds the cohort. Keep
+`cleaning_inputs.json` with the merged CSVs. It lists participant IDs and source
+filenames so a missing export can be detected even after rows have been merged.
+It cannot detect edits to a file with the same name.
 
+To recover from an older run, back up the CSVs and participant records. Restore
+**all** exports from the study archive, including those marked complete. Older
+CSVs may omit both participants and source filenames. Use a fresh, empty
+`merged_data_path` and new participant record paths in `PathKeeper.py`, then
+run Step 1 and verify the expected IDs and readings in each applicable CSV.
+
+Allow disk space for staged files and rollback copies. Run one writer at a time
+and wait for success before starting reports. Files are replaced individually,
+so a crash can leave a mixed set. Restore any missing inputs and rerun Step 1
+before using the results. A hard interruption may leave temporary files and
+`.step1-*` directories containing study data. Keep these private and remove
+them only after verifying the rebuild.
 
 ## Documentation
 + The full documentation is available at the Esinberg Family Depression Center's Health Research Resource Library: [https://michmed.org/efdc-kb](https://michmed.org/efdc-kb)

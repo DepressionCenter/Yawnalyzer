@@ -29,9 +29,15 @@
 # with this program. If not, see <https://www.gnu.org/licenses/>.
 
 
+import json
 import os
-import pandas as pd
 import re
+import shutil
+from contextlib import ExitStack
+from pathlib import Path
+from tempfile import NamedTemporaryFile, TemporaryDirectory
+
+import pandas as pd
 import PathKeeper  # File with machine-specific paths
 
 vars_used = [
@@ -66,7 +72,7 @@ vars_used = [
     "participant_dir",
     "RID",
     "survey_meta_data",
-    "processed_participants",
+    "missing_participants",
     "submission_date",
     "question_cols",
     "parsed",
@@ -124,11 +130,11 @@ df_sleep_watch_or_phone_list = []
 df_accel_watch_or_phone_list = []
 particpant_id_list = []
 
-if os.path.exists(PathKeeper.completed_participant_path):
-    with open(PathKeeper.completed_participant_path, "r") as f:
-        processed_participants = {line.strip() for line in f if line.strip()}
-else:
-    processed_participants = set()
+# A collapsed CSV describes the entire cohort, so rebuild from all exports.
+# The previous registry is a completeness check, not a list of folders to skip.
+registry = Path(PathKeeper.completed_participant_path)
+missing_participants = set(registry.read_text().splitlines()) if registry.exists() else set()
+missing_participants.discard("")
 
 if os.path.exists(PathKeeper.incomplete_participant_path):
     with open(PathKeeper.incomplete_participant_path, "r") as f:
@@ -146,12 +152,6 @@ for participant in os.listdir(PathKeeper.inital_path):
 
     print("Participant:", participant)
 
-    # --- FOLDER-LEVEL SKIP LOGIC HERE ---
-    if participant in processed_participants:
-        print(f"Participant {participant}: already processed, skip to next participant")
-        continue
-    else:
-        print(f"Participant {participant}: processing...")
     found_any = False
 
     # if participant == "UMI1003":
@@ -346,19 +346,33 @@ for participant in os.listdir(PathKeeper.inital_path):
             continue
             # print("Not Steps "+filename2)
     if found_any:
-        with open(PathKeeper.completed_participant_path, "a") as f:
-            f.write(participant + "\n")
-        processed_participants.add(participant)
-        print(f"Participant {participant}: done, added to registry.")
-    else:
+        missing_participants.discard(participant)
+    elif participant in missing_participants:
+        raise ValueError("Missing previously processed data. Restore the original exports.")
+    elif participant not in failed_participants:
         with open(PathKeeper.incomplete_participant_path, "a") as f:
             f.write(participant + "\n")
         failed_participants.add(participant)
         print(f"Participant {participant}: no relevant files, NOT added to registry.")
 
+if missing_participants:
+    raise ValueError("Missing previously completed participants. Restore the original exports.")
+
 failed_participants = failed_participants - non_data_folder
 
-print(f"*****\n Participants added to registry {len(processed_participants)}.\n*****\n Participants failed to Add: {len(failed_participants)}")
+print(f"Participants failed to Add: {len(failed_participants)}")
+# Collect provenance before deduplication and merging overlapping sleep
+# intervals. A single output row can represent more than one export.
+sources = {
+    (frame["ID"].iat[0], frame["filename"].iat[0])
+    for group in (
+        df_sleep_list, df_sleep_watch_or_phone_list, df_accel_list,
+        df_accel_watch_or_phone_list, df_hr_list, df_gait_list, df_support_list,
+        df_asymmetry_list, df_survey_list, df_cognitive_survey_list,
+    )
+    for frame in group if not frame.empty
+}
+
 print("*****\n Now joining the files")
 if df_sleep_watch_or_phone_list:
     watch_or_phone_sleep_df = pd.concat(df_sleep_watch_or_phone_list, ignore_index=True)
@@ -490,24 +504,14 @@ if not df_sleep.empty:
     df_sleep = df_sleep[
         meta_data + [col for col in df_sleep.columns if col not in meta_data]
     ]
-    df_sleep.to_csv(
-        os.path.join(PathKeeper.merged_data_path, "sleep_collapsed.csv"),
-        index_label="index_1",
-    )
+
 if not df_hr.empty:
     df_hr = df_hr[meta_data + [col for col in df_hr.columns if col not in meta_data]]
-    df_hr.to_csv(
-        os.path.join(PathKeeper.merged_data_path, "hr_collapsed.csv"),
-        index_label="index_1",
-    )
 
 if not df_accel.empty:
     df_accel = df_accel[meta_data + [col for col in df_accel.columns if col not in meta_data]]
-    df_accel.to_csv(
-        os.path.join(PathKeeper.merged_data_path, "accel_collapsed.csv"),
-        index_label="index_1",
-    )
 
+df_sleep_survey = df_fatigue_survey = None
 if not df_survey.empty:
     df_survey = df_survey[
         survey_meta_data
@@ -528,59 +532,39 @@ if not df_survey.empty:
         }
     )
 
-    df_sleep_survey.to_csv(
-        os.path.join(PathKeeper.merged_data_path, "sleep_survey_collapsed.csv"),
-        index_label="index_1",
-    )
-    df_fatigue_survey.to_csv(
-        os.path.join(PathKeeper.merged_data_path, "fatigue_survey_collapsed.csv"),
-        index_label="index_1",
-    )
 if not df_cognitive_survey.empty:
     df_cognitive_survey = df_cognitive_survey[
         survey_meta_data
         + [col for col in df_cognitive_survey.columns if col not in survey_meta_data]
     ]
-    df_cognitive_survey.rename(
+    df_cognitive_survey = df_cognitive_survey.rename(
         columns={
             "Question1": "Cognitive01",
             "Question2": "Cognitive02",
             "Question3": "Pain",
             "Question4": "Depression",
         }
-    ).to_csv(
-        os.path.join(PathKeeper.merged_data_path, "cog_collapsed.csv"),
-        index_label="index_1",
     )
 
 if not df_gait.empty:
     df_gait = df_gait[
         meta_data + [col for col in df_gait.columns if col not in meta_data]
     ].rename(columns={"Value": "Balance"})
-    df_gait.to_csv(
-        os.path.join(PathKeeper.merged_data_path, "gait_collapsed.csv"),
-        index_label="index_1",
-    )
 
 if not df_asymmetry.empty:
     df_asymmetry = df_asymmetry[
         survey_meta_data + [col for col in df_asymmetry.columns if col not in meta_data]
     ]
-    df_asymmetry.to_csv(
-        os.path.join(PathKeeper.merged_data_path, "asymmetry_collapsed.csv"),
-        index_label="index_1",
-    )
 
 if not df_support.empty:
     df_support = df_support[
         survey_meta_data + [col for col in df_support.columns if col not in meta_data]
     ].rename(columns={"Value": "Percentage"})
-    df_support.to_csv(
-        os.path.join(PathKeeper.merged_data_path, "double_support_collapsed.csv"),
-        index_label="index_1",
-    )
 
+# Save participant IDs before expanding answers, which can be named "ID".
+survey_ids = set()
 if not df_all_surveys.empty:
+    survey_ids.update(df_all_surveys["ID"].unique())
     df_all_surveys = df_all_surveys[
         survey_meta_data
         + [col for col in df_all_surveys.columns if col not in survey_meta_data]
@@ -609,11 +593,115 @@ if not df_all_surveys.empty:
                 continue
         rows_fulltext.append({**main_df, **parsed})
     df_all_surveys = pd.DataFrame(rows_fulltext)
-    df_all_surveys.to_csv(
-        os.path.join(PathKeeper.merged_data_path, "all_survey_collapsed.csv"),
-        index_label="index_1",
-    )
     del rows_fulltext
+
+
+def check_sleep_intervals(target, current):
+    # Legacy sleep rows only name the first export in a merged interval.
+    # A new export can join intervals, but must not shorten a previous one.
+    kinds = ["watchSleep", "phoneSleep"]
+    old = pd.read_csv(
+        target, usecols=["ID", "file_type", "Start", "End"], dtype={"ID": str},
+        keep_default_na=False, na_values={"Start": [""], "End": [""]},
+        float_precision="round_trip",
+    )
+    merged = current[current["file_type"].isin(kinds)]
+    for who, rows in old[old["file_type"].isin(kinds)].groupby("ID"):
+        now = merged[merged["ID"] == who]
+        intervals = pd.IntervalIndex.from_arrays(
+            pd.to_numeric(now["Start"]), pd.to_numeric(now["End"]), closed="both"
+        )
+        starts = intervals.get_indexer(pd.to_numeric(rows["Start"]))
+        ends = intervals.get_indexer(pd.to_numeric(rows["End"]))
+        if (starts < 0).any() or (starts != ends).any():
+            raise ValueError("Missing previous sleep data. Restore the original exports.")
+
+
+def previous_inputs(inventory, streams):
+    if inventory.exists():
+        return set(map(tuple, json.loads(inventory.read_text())))
+
+    # Older runs only recorded the sources still visible in the CSVs.
+    known = set()
+    for stream in streams:
+        target = inventory.parent / f"{stream}_collapsed.csv"
+        if target.exists():
+            with pd.read_csv(
+                target, usecols=["ID", "filename"], dtype=str,
+                na_filter=False, chunksize=100_000,
+            ) as chunks:
+                for chunk in chunks:
+                    known.update(zip(chunk["ID"], chunk["filename"]))
+    return known
+
+
+def save_outputs(frames):
+    output = Path(PathKeeper.merged_data_path)
+    inventory = output / "cleaning_inputs.json"
+    if previous_inputs(inventory, frames) - sources:
+        raise ValueError("Missing previous inputs. Restore the original exports.")
+
+    if not sources:
+        return
+
+    sleep = output / "sleep_collapsed.csv"
+    if not inventory.exists() and sleep.exists() and not frames["sleep"].empty:
+        check_sleep_intervals(sleep, frames["sleep"])
+
+    completed = set()
+    with TemporaryDirectory(dir=output, prefix=".step1-") as staging:
+        staged = Path(staging)
+        (staged / inventory.name).write_text(json.dumps(sorted(sources)))
+        pending = [inventory]
+        for stream, frame in frames.items():
+            # A survey run also produces a header for the unobserved subtype.
+            if frame is None or (frame.empty and stream not in {"sleep_survey", "fatigue_survey"}):
+                continue
+            target = output / f"{stream}_collapsed.csv"
+            frame.to_csv(staged / target.name, index_label="index_1")
+            completed.update(survey_ids if stream == "all_survey" else frame["ID"].unique())
+            pending.append(target)
+
+        # Each replacement is atomic, not the entire batch. Keep rollback copies
+        # until the registry has been published successfully on its own filesystem.
+        with ExitStack() as rollback:
+            # The registry may live in the input directory. A temporary folder
+            # there would look like a participant if a run were interrupted.
+            with NamedTemporaryFile("w", dir=registry.parent, delete=False) as record:
+                new_registry = Path(record.name)
+                rollback.callback(new_registry.unlink, missing_ok=True)
+                record.writelines(f"{name}\n" for name in sorted(completed))
+
+            for target in pending:
+                source = staged / target.name
+                if target.exists():
+                    backup = staged / (target.name + ".bak")
+                    shutil.copy2(target, backup)
+                    shutil.copymode(target, source)
+                    source.replace(target)
+                    rollback.callback(backup.replace, target)
+                else:
+                    source.replace(target)
+                    rollback.callback(target.unlink)
+            if registry.exists():
+                shutil.copymode(registry, new_registry)
+            new_registry.replace(registry)
+            rollback.pop_all()
+    print(f"Participants added to registry: {len(completed)}")
+
+
+save_outputs({
+    "sleep": df_sleep,
+    "hr": df_hr,
+    "accel": df_accel,
+    "sleep_survey": df_sleep_survey,
+    "fatigue_survey": df_fatigue_survey,
+    "cog": df_cognitive_survey,
+    "gait": df_gait,
+    "asymmetry": df_asymmetry,
+    "double_support": df_support,
+    "all_survey": df_all_surveys,
+})
 
 
 for variable in vars_used:
